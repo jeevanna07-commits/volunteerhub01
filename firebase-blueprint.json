@@ -1,0 +1,1139 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Stores authenticated volunteer, organizer, and administrator profile information including student/member name, department, and semester.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID and primary key."
+        },
+        "googleId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Unique Google provider user identifier."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "User full name."
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Academic department or division."
+        },
+        "semester": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Current academic semester."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150,
+          "description": "Authenticated Google email address."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Profile picture URL."
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "City, campus, or neighborhood location."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional phone number."
+        },
+        "interests": {
+          "type": "array",
+          "description": "List of volunteering interest categories (max 10)."
+        },
+        "introduction": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Short personal bio and volunteering motivation."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["volunteer", "organizer", "admin"],
+          "description": "Role-based access tier."
+        },
+        "totalHours": {
+          "type": "number",
+          "description": "Total verified volunteering hours completed."
+        },
+        "accountStatus": {
+          "type": "string",
+          "enum": ["active", "suspended"],
+          "description": "Current status of the user account."
+        },
+        "profileCompleted": {
+          "type": "boolean",
+          "description": "Whether first-time onboarding profile completion is done."
+        },
+        "age": {
+          "type": "number",
+          "description": "Optional user age."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Optional user latitude coordinate stored with permission."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Optional user longitude coordinate stored with permission."
+        },
+        "preferredActivities": {
+          "type": "array",
+          "description": "List of preferred volunteer activities (max 15)."
+        },
+        "recentlyViewedIds": {
+          "type": "array",
+          "description": "List of recently viewed volunteer opportunity IDs (max 25)."
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last user login."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of registration."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "googleId",
+        "fullName",
+        "department",
+        "semester",
+        "email",
+        "photoURL",
+        "location",
+        "phone",
+        "interests",
+        "introduction",
+        "role",
+        "totalHours",
+        "accountStatus",
+        "profileCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VolunteerActivity": {
+      "title": "VolunteerActivity",
+      "description": "Stores community volunteering events and service opportunities.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique activity identifier."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140,
+          "description": "Activity title."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000,
+          "description": "Complete activity description and requirements."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Tree Planting & Environment",
+            "Neighborhood Cleaning",
+            "Elderly Care",
+            "Food Distribution",
+            "Blood Donation",
+            "Animal Welfare",
+            "Educational Support",
+            "Community Support",
+            "Disaster Relief",
+            "NGO Volunteering"
+          ],
+          "description": "Service category."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150,
+          "description": "Event address or park location."
+        },
+        "eventDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Event date in YYYY-MM-DD format."
+        },
+        "startTime": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Event start time in HH:MM format."
+        },
+        "endTime": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Event end time in HH:MM format."
+        },
+        "maxCapacity": {
+          "type": "number",
+          "description": "Maximum volunteer capacity."
+        },
+        "registeredCount": {
+          "type": "number",
+          "description": "Current number of active registered volunteers."
+        },
+        "organizerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the organizer who created the activity."
+        },
+        "organizerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the organizer."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional custom image URL or preset illustration key."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["approved", "pending", "completed", "rejected", "cancelled"],
+          "description": "Moderation and lifecycle status of the activity."
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Event end date in YYYY-MM-DD format."
+        },
+        "registrationDeadline": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Registration closing date in YYYY-MM-DD format."
+        },
+        "officialUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Official registration URL."
+        },
+        "sourceWebsite": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Verified official source website domain."
+        },
+        "lastVerifiedAt": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "ISO timestamp of last source verification."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Optional event latitude coordinate."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Optional event longitude coordinate."
+        },
+        "eligibility": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional eligibility criteria."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "category",
+        "location",
+        "eventDate",
+        "startTime",
+        "endTime",
+        "maxCapacity",
+        "registeredCount",
+        "organizerId",
+        "organizerName",
+        "imageUrl",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VolunteerRegistration": {
+      "title": "VolunteerRegistration",
+      "description": "Records a volunteer joining a specific community activity.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Composite ID: {userId}_{activityId} to prevent duplicate registrations."
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the registered volunteer."
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Name of the registered volunteer."
+        },
+        "userEmail": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Email of the registered volunteer for organizer coordination."
+        },
+        "userPhoto": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Avatar URL of the volunteer."
+        },
+        "activityId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the target activity."
+        },
+        "activityTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Title of the target activity."
+        },
+        "activityDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Event date of the target activity."
+        },
+        "activityLocation": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Location of the target activity."
+        },
+        "organizerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the activity organizer."
+        },
+        "participationStatus": {
+          "type": "string",
+          "enum": ["registered", "cancelled", "completed"],
+          "description": "Current participation state."
+        },
+        "attendanceStatus": {
+          "type": "string",
+          "enum": ["pending", "present", "absent"],
+          "description": "Attendance verification state managed by organizer."
+        },
+        "hoursLogged": {
+          "type": "number",
+          "description": "Hours verified for this registration."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Registration timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last status update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "userEmail",
+        "userPhoto",
+        "activityId",
+        "activityTitle",
+        "activityDate",
+        "activityLocation",
+        "organizerId",
+        "participationStatus",
+        "attendanceStatus",
+        "hoursLogged",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VolunteerHourRecord": {
+      "title": "VolunteerHourRecord",
+      "description": "Tracks completed and verified volunteering hours per user and activity.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique record ID."
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Volunteer UID."
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Volunteer display name."
+        },
+        "activityId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Associated activity ID."
+        },
+        "activityTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Associated activity title."
+        },
+        "organizerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Organizer UID who verifies the record."
+        },
+        "hoursCompleted": {
+          "type": "number",
+          "description": "Number of hours completed."
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["pending", "verified", "rejected"],
+          "description": "Verification status of logged hours."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date recorded."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last verification update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "activityId",
+        "activityTitle",
+        "organizerId",
+        "hoursCompleted",
+        "verificationStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityFeedback": {
+      "title": "ActivityFeedback",
+      "description": "Volunteer ratings and testimonials for completed community activities.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique feedback ID."
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Author volunteer UID."
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Author display name."
+        },
+        "userPhoto": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Author profile picture."
+        },
+        "activityId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Evaluated activity ID."
+        },
+        "activityTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Evaluated activity title."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Rating from 1 to 5."
+        },
+        "comments": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1000,
+          "description": "Written feedback comment."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "flagged"],
+          "description": "Moderation status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Submission timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "userPhoto",
+        "activityId",
+        "activityTitle",
+        "rating",
+        "comments",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted admin registry document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "NearbyVolunteerEvent": {
+      "title": "NearbyVolunteerEvent",
+      "description": "Stores geo-tagged nearby volunteer activities discovered or submitted with source attribution.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "organizerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "eventDate": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "startTime": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "endTime": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "availablePositions": {
+          "type": "number"
+        },
+        "registeredCount": {
+          "type": "number"
+        },
+        "registrationDeadline": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "registrationInfo": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "contactDetails": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "sourceWebsite": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "publishedDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["Confirmed", "Organizer-Submitted", "Unverified Announcement", "Reported"]
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "officialUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "eventStatus": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "lastVerifiedAt": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "eligibility": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "submittedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "category",
+        "organizerName",
+        "location",
+        "city",
+        "district",
+        "state",
+        "latitude",
+        "longitude",
+        "eventDate",
+        "startTime",
+        "endTime",
+        "availablePositions",
+        "registeredCount",
+        "registrationDeadline",
+        "registrationInfo",
+        "contactDetails",
+        "sourceWebsite",
+        "publishedDate",
+        "sourceUrl",
+        "verificationStatus",
+        "submittedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VolunteerCommunity": {
+      "title": "VolunteerCommunity",
+      "description": "Local and thematic volunteer communities that users can join.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "organizerName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "memberCount": {
+          "type": "number"
+        },
+        "announcement": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "upcomingEventSummary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"]
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "city",
+        "district",
+        "state",
+        "latitude",
+        "longitude",
+        "description",
+        "organizerName",
+        "memberCount",
+        "announcement",
+        "upcomingEventSummary",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityMembership": {
+      "title": "CommunityMembership",
+      "description": "Records a user's membership in a local volunteer community (composite key {userId}_{communityId}).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "userDepartment": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "userSemester": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "userPhoto": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "communityId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "communityName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "communityCity": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["joined", "left"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "userDepartment",
+        "userSemester",
+        "userPhoto",
+        "communityId",
+        "communityName",
+        "communityCity",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NearbyEventRegistration": {
+      "title": "NearbyEventRegistration",
+      "description": "Records a user's registration for a nearby discovered or community event (composite key {userId}_{eventId}).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "eventId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "eventLocation": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "eventDate": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["registered", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "eventId",
+        "eventTitle",
+        "eventLocation",
+        "eventDate",
+        "sourceUrl",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsAnnouncement": {
+      "title": "NewsAnnouncement",
+      "description": "Stores verified local newspaper and news portal volunteering announcements.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "headline": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "publisherName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "publishedDate": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "articleUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "savedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "headline",
+        "publisherName",
+        "publishedDate",
+        "summary",
+        "location",
+        "category",
+        "articleUrl",
+        "savedBy",
+        "status",
+        "createdAt"
+      ]
+    },
+    "VolunteerNotification": {
+      "title": "VolunteerNotification",
+      "description": "In-app notifications for nearby volunteering events, community updates, and registration confirmations.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "type": {
+          "type": "string",
+          "enum": ["nearby_opportunity", "community_update", "registration_confirmation", "schedule_update"]
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "message",
+        "type",
+        "read",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles containing PII, strictly isolated to owner and admins."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/VolunteerActivity" },
+      "description": "Volunteering opportunities and community events."
+    },
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/VolunteerRegistration" },
+      "description": "Volunteer activity registrations with composite key {userId}_{activityId}."
+    },
+    "/volunteer_hours/{recordId}": {
+      "schema": { "$ref": "#/entities/VolunteerHourRecord" },
+      "description": "Verified and pending volunteer service hour records."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/ActivityFeedback" },
+      "description": "Public volunteer testimonials and activity reviews."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Trusted collection of administrator UIDs."
+    },
+    "/nearby_events/{eventId}": {
+      "schema": { "$ref": "#/entities/NearbyVolunteerEvent" },
+      "description": "Geo-tagged nearby volunteer opportunities with source attribution."
+    },
+    "/communities/{communityId}": {
+      "schema": { "$ref": "#/entities/VolunteerCommunity" },
+      "description": "Local and thematic volunteer communities."
+    },
+    "/community_memberships/{membershipId}": {
+      "schema": { "$ref": "#/entities/CommunityMembership" },
+      "description": "Volunteer community memberships with composite key {userId}_{communityId}."
+    },
+    "/event_registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/NearbyEventRegistration" },
+      "description": "Nearby event registrations with composite key {userId}_{eventId}."
+    },
+    "/news_sources/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsAnnouncement" },
+      "description": "Verified local newspaper and news portal volunteer announcements."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/VolunteerNotification" },
+      "description": "User-scoped notifications for nearby activities and community updates."
+    }
+  }
+}

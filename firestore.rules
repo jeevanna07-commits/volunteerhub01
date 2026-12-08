@@ -1,0 +1,895 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.firebase.sign_in_provider == 'password'
+      );
+    }
+
+    function isBootstrappedAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'prajwalkb2007@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrappedAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints (Strict Keys, Bounds, Regex, Type Safety)
+    function isValidUser(data) {
+      return data.keys().hasAll([
+        'uid', 'googleId', 'fullName', 'email', 'photoURL', 'location',
+        'phone', 'interests', 'introduction', 'role', 'totalHours',
+        'accountStatus', 'profileCompleted', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'googleId', 'fullName', 'department', 'semester', 'email', 'photoURL', 'location',
+        'phone', 'interests', 'introduction', 'role', 'totalHours',
+        'accountStatus', 'profileCompleted', 'age', 'latitude', 'longitude',
+        'preferredActivities', 'recentlyViewedIds', 'lastLoginAt',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.uid == request.auth.uid &&
+      data.googleId is string && data.googleId.size() >= 1 && data.googleId.size() <= 128 &&
+      data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+      (!('department' in data) || (data.department is string && data.department.size() <= 100)) &&
+      (!('semester' in data) || (data.semester is string && data.semester.size() <= 40)) &&
+      (!('age' in data) || (data.age is number && data.age >= 0 && data.age <= 120)) &&
+      (!('latitude' in data) || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90)) &&
+      (!('longitude' in data) || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180)) &&
+      (!('preferredActivities' in data) || (data.preferredActivities is list && data.preferredActivities.size() <= 15)) &&
+      (!('recentlyViewedIds' in data) || (data.recentlyViewedIds is list && data.recentlyViewedIds.size() <= 25)) &&
+      (!('lastLoginAt' in data) || data.lastLoginAt is timestamp) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+      data.photoURL is string && data.photoURL.size() <= 500 &&
+      data.location is string && data.location.size() <= 120 &&
+      data.phone is string && data.phone.size() <= 40 &&
+      data.interests is list && data.interests.size() <= 10 &&
+      (data.interests.size() == 0 || (data.interests[0] is string && data.interests[0].size() <= 60)) &&
+      data.introduction is string && data.introduction.size() <= 600 &&
+      data.role is string && data.role.size() <= 20 && data.role in ['volunteer', 'organizer', 'admin'] &&
+      data.totalHours is number && data.totalHours >= 0 && data.totalHours <= 100000 &&
+      data.accountStatus is string && data.accountStatus.size() <= 20 && data.accountStatus in ['active', 'suspended'] &&
+      data.profileCompleted is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserByAdmin(data, targetUid) {
+      return data.keys().hasAll([
+        'uid', 'googleId', 'fullName', 'email', 'photoURL', 'location',
+        'phone', 'interests', 'introduction', 'role', 'totalHours',
+        'accountStatus', 'profileCompleted', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'googleId', 'fullName', 'department', 'semester', 'email', 'photoURL', 'location',
+        'phone', 'interests', 'introduction', 'role', 'totalHours',
+        'accountStatus', 'profileCompleted', 'age', 'latitude', 'longitude',
+        'preferredActivities', 'recentlyViewedIds', 'lastLoginAt',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.uid == targetUid &&
+      data.googleId is string && data.googleId.size() >= 1 && data.googleId.size() <= 128 &&
+      data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+      (!('department' in data) || (data.department is string && data.department.size() <= 100)) &&
+      (!('semester' in data) || (data.semester is string && data.semester.size() <= 40)) &&
+      (!('age' in data) || (data.age is number && data.age >= 0 && data.age <= 120)) &&
+      (!('latitude' in data) || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90)) &&
+      (!('longitude' in data) || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180)) &&
+      (!('preferredActivities' in data) || (data.preferredActivities is list && data.preferredActivities.size() <= 15)) &&
+      (!('recentlyViewedIds' in data) || (data.recentlyViewedIds is list && data.recentlyViewedIds.size() <= 25)) &&
+      (!('lastLoginAt' in data) || data.lastLoginAt is timestamp) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+      data.photoURL is string && data.photoURL.size() <= 500 &&
+      data.location is string && data.location.size() <= 120 &&
+      data.phone is string && data.phone.size() <= 40 &&
+      data.interests is list && data.interests.size() <= 10 &&
+      (data.interests.size() == 0 || (data.interests[0] is string && data.interests[0].size() <= 60)) &&
+      data.introduction is string && data.introduction.size() <= 600 &&
+      data.role is string && data.role.size() <= 20 && data.role in ['volunteer', 'organizer', 'admin'] &&
+      data.totalHours is number && data.totalHours >= 0 && data.totalHours <= 100000 &&
+      data.accountStatus is string && data.accountStatus.size() <= 20 && data.accountStatus in ['active', 'suspended'] &&
+      data.profileCompleted is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'description', 'category', 'location', 'eventDate',
+        'startTime', 'endTime', 'maxCapacity', 'registeredCount',
+        'organizerId', 'organizerName', 'imageUrl', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'title', 'description', 'category', 'location', 'eventDate',
+        'startTime', 'endTime', 'maxCapacity', 'registeredCount',
+        'organizerId', 'organizerName', 'imageUrl', 'status',
+        'officialUrl', 'eligibility', 'endDate', 'registrationDeadline',
+        'sourceWebsite', 'lastVerifiedAt', 'latitude', 'longitude',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+      data.description is string && data.description.size() >= 10 && data.description.size() <= 2000 &&
+      data.category is string && data.category.size() <= 60 && data.category in [
+        'Tree Planting & Environment',
+        'Neighborhood Cleaning',
+        'Elderly Care',
+        'Food Distribution',
+        'Educational Support',
+        'Blood Donation',
+        'Animal Welfare',
+        'Community Support',
+        'Disaster Relief',
+        'NGO Volunteering'
+      ] &&
+      data.location is string && data.location.size() >= 2 && data.location.size() <= 150 &&
+      data.eventDate is string && data.eventDate.size() >= 4 && data.eventDate.size() <= 40 &&
+      data.startTime is string && data.startTime.size() >= 3 && data.startTime.size() <= 20 &&
+      data.endTime is string && data.endTime.size() >= 3 && data.endTime.size() <= 20 &&
+      data.maxCapacity is number && data.maxCapacity >= 1 && data.maxCapacity <= 5000 &&
+      data.registeredCount is number && data.registeredCount >= 0 && data.registeredCount <= data.maxCapacity &&
+      isValidId(data.organizerId) &&
+      data.organizerName is string && data.organizerName.size() >= 1 && data.organizerName.size() <= 100 &&
+      data.imageUrl is string && data.imageUrl.size() <= 1000 &&
+      (!('officialUrl' in data) || (data.officialUrl is string && data.officialUrl.size() <= 1000)) &&
+      (!('eligibility' in data) || (data.eligibility is string && data.eligibility.size() <= 400)) &&
+      (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 40)) &&
+      (!('registrationDeadline' in data) || (data.registrationDeadline is string && data.registrationDeadline.size() <= 60)) &&
+      (!('sourceWebsite' in data) || (data.sourceWebsite is string && data.sourceWebsite.size() <= 160)) &&
+      (!('lastVerifiedAt' in data) || (data.lastVerifiedAt is string && data.lastVerifiedAt.size() <= 60)) &&
+      (!('latitude' in data) || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90)) &&
+      (!('longitude' in data) || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180)) &&
+      data.status is string && data.status.size() <= 20 && data.status in ['approved', 'pending', 'completed', 'rejected', 'cancelled'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'userName', 'userEmail', 'userPhoto', 'activityId',
+        'activityTitle', 'activityDate', 'activityLocation', 'organizerId',
+        'participationStatus', 'attendanceStatus', 'hoursLogged', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'userName', 'userEmail', 'userPhoto', 'activityId',
+        'activityTitle', 'activityDate', 'activityLocation', 'organizerId',
+        'participationStatus', 'attendanceStatus', 'hoursLogged', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.userId) &&
+      data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+      data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 150 &&
+      data.userPhoto is string && data.userPhoto.size() <= 500 &&
+      isValidId(data.activityId) &&
+      data.activityTitle is string && data.activityTitle.size() >= 1 && data.activityTitle.size() <= 140 &&
+      data.activityDate is string && data.activityDate.size() >= 4 && data.activityDate.size() <= 20 &&
+      data.activityLocation is string && data.activityLocation.size() >= 1 && data.activityLocation.size() <= 150 &&
+      isValidId(data.organizerId) &&
+      data.participationStatus is string && data.participationStatus.size() <= 20 && data.participationStatus in ['registered', 'cancelled', 'completed'] &&
+      data.attendanceStatus is string && data.attendanceStatus.size() <= 20 && data.attendanceStatus in ['pending', 'present', 'absent'] &&
+      data.hoursLogged is number && data.hoursLogged >= 0 && data.hoursLogged <= 500 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidHourRecord(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'userName', 'activityId', 'activityTitle',
+        'organizerId', 'hoursCompleted', 'verificationStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'userName', 'activityId', 'activityTitle',
+        'organizerId', 'hoursCompleted', 'verificationStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.userId) &&
+      data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+      isValidId(data.activityId) &&
+      data.activityTitle is string && data.activityTitle.size() >= 1 && data.activityTitle.size() <= 140 &&
+      isValidId(data.organizerId) &&
+      data.hoursCompleted is number && data.hoursCompleted > 0 && data.hoursCompleted <= 200 &&
+      data.verificationStatus is string && data.verificationStatus.size() <= 20 && data.verificationStatus in ['pending', 'verified', 'rejected'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'userName', 'userPhoto', 'activityId',
+        'activityTitle', 'rating', 'comments', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'userName', 'userPhoto', 'activityId',
+        'activityTitle', 'rating', 'comments', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.userId) &&
+      data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+      data.userPhoto is string && data.userPhoto.size() <= 500 &&
+      isValidId(data.activityId) &&
+      data.activityTitle is string && data.activityTitle.size() >= 1 && data.activityTitle.size() <= 140 &&
+      data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+      data.comments is string && data.comments.size() >= 3 && data.comments.size() <= 1000 &&
+      data.status is string && data.status.size() <= 20 && data.status in ['published', 'flagged'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+      isValidId(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidNearbyEvent(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'description', 'category', 'organizerName', 'location',
+        'city', 'district', 'state', 'latitude', 'longitude', 'eventDate',
+        'startTime', 'endTime', 'availablePositions', 'registeredCount',
+        'registrationDeadline', 'registrationInfo', 'contactDetails',
+        'sourceWebsite', 'publishedDate', 'sourceUrl', 'verificationStatus',
+        'submittedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'title', 'description', 'category', 'organizerName', 'location',
+        'city', 'district', 'state', 'latitude', 'longitude', 'eventDate',
+        'startTime', 'endTime', 'availablePositions', 'registeredCount',
+        'registrationDeadline', 'registrationInfo', 'contactDetails',
+        'sourceWebsite', 'publishedDate', 'sourceUrl', 'verificationStatus',
+        'endDate', 'officialUrl', 'imageUrl', 'eventStatus', 'lastVerifiedAt', 'eligibility',
+        'submittedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+      data.description is string && data.description.size() >= 5 && data.description.size() <= 2000 &&
+      data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+      data.organizerName is string && data.organizerName.size() >= 1 && data.organizerName.size() <= 120 &&
+      data.location is string && data.location.size() >= 2 && data.location.size() <= 200 &&
+      data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+      data.district is string && data.district.size() <= 80 &&
+      data.state is string && data.state.size() <= 80 &&
+      data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+      data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+      data.eventDate is string && data.eventDate.size() >= 1 && data.eventDate.size() <= 60 &&
+      data.startTime is string && data.startTime.size() <= 30 &&
+      data.endTime is string && data.endTime.size() <= 30 &&
+      data.availablePositions is number && data.availablePositions >= 1 && data.availablePositions <= 10000 &&
+      data.registeredCount is number && data.registeredCount >= 0 && data.registeredCount <= 10000 &&
+      data.registrationDeadline is string && data.registrationDeadline.size() <= 60 &&
+      data.registrationInfo is string && data.registrationInfo.size() <= 500 &&
+      data.contactDetails is string && data.contactDetails.size() <= 300 &&
+      data.sourceWebsite is string && data.sourceWebsite.size() <= 160 &&
+      data.publishedDate is string && data.publishedDate.size() <= 40 &&
+      data.sourceUrl is string && data.sourceUrl.size() <= 1000 &&
+      (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 60)) &&
+      (!('officialUrl' in data) || (data.officialUrl is string && data.officialUrl.size() <= 1000)) &&
+      (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000)) &&
+      (!('eventStatus' in data) || (data.eventStatus is string && data.eventStatus.size() <= 30)) &&
+      (!('lastVerifiedAt' in data) || (data.lastVerifiedAt is string && data.lastVerifiedAt.size() <= 60)) &&
+      (!('eligibility' in data) || (data.eligibility is string && data.eligibility.size() <= 400)) &&
+      data.verificationStatus is string && data.verificationStatus.size() <= 40 &&
+      data.verificationStatus in ['Confirmed', 'Organizer-Submitted', 'Unverified Announcement', 'Reported'] &&
+      isValidId(data.submittedBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCommunity(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'category', 'city', 'district', 'state',
+        'latitude', 'longitude', 'description', 'organizerName',
+        'memberCount', 'announcement', 'upcomingEventSummary',
+        'status', 'createdBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'name', 'category', 'city', 'district', 'state',
+        'latitude', 'longitude', 'description', 'organizerName',
+        'memberCount', 'announcement', 'upcomingEventSummary',
+        'status', 'createdBy', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.name is string && data.name.size() >= 3 && data.name.size() <= 120 &&
+      data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+      data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+      data.district is string && data.district.size() <= 80 &&
+      data.state is string && data.state.size() <= 80 &&
+      data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+      data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+      data.description is string && data.description.size() >= 5 && data.description.size() <= 1200 &&
+      data.organizerName is string && data.organizerName.size() >= 1 && data.organizerName.size() <= 100 &&
+      data.memberCount is number && data.memberCount >= 0 && data.memberCount <= 500000 &&
+      data.announcement is string && data.announcement.size() <= 600 &&
+      data.upcomingEventSummary is string && data.upcomingEventSummary.size() <= 300 &&
+      data.status is string && data.status.size() <= 20 && data.status in ['active', 'archived'] &&
+      isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityMembership(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'userName', 'userDepartment', 'userSemester',
+        'userPhoto', 'communityId', 'communityName', 'communityCity',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'userName', 'userDepartment', 'userSemester',
+        'userPhoto', 'communityId', 'communityName', 'communityCity',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.userId) &&
+      data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+      data.userDepartment is string && data.userDepartment.size() <= 100 &&
+      data.userSemester is string && data.userSemester.size() <= 40 &&
+      data.userPhoto is string && data.userPhoto.size() <= 500 &&
+      isValidId(data.communityId) &&
+      data.communityName is string && data.communityName.size() >= 1 && data.communityName.size() <= 120 &&
+      data.communityCity is string && data.communityCity.size() <= 80 &&
+      data.status is string && data.status.size() <= 20 && data.status in ['joined', 'left'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidNearbyEventRegistration(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'userName', 'eventId', 'eventTitle',
+        'eventLocation', 'eventDate', 'sourceUrl', 'status',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'userName', 'eventId', 'eventTitle',
+        'eventLocation', 'eventDate', 'sourceUrl', 'status',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.userId) &&
+      data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+      isValidId(data.eventId) &&
+      data.eventTitle is string && data.eventTitle.size() >= 1 && data.eventTitle.size() <= 160 &&
+      data.eventLocation is string && data.eventLocation.size() <= 200 &&
+      data.eventDate is string && data.eventDate.size() <= 60 &&
+      data.sourceUrl is string && data.sourceUrl.size() <= 1000 &&
+      data.status is string && data.status.size() <= 20 && data.status in ['registered', 'cancelled'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidNewsAnnouncement(data) {
+      return data.keys().hasAll([
+        'id', 'headline', 'publisherName', 'publishedDate', 'summary',
+        'location', 'category', 'articleUrl', 'savedBy', 'status', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'headline', 'publisherName', 'publishedDate', 'summary',
+        'location', 'category', 'articleUrl', 'savedBy', 'status', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.headline is string && data.headline.size() >= 3 && data.headline.size() <= 200 &&
+      data.publisherName is string && data.publisherName.size() >= 1 && data.publisherName.size() <= 120 &&
+      data.publishedDate is string && data.publishedDate.size() <= 60 &&
+      data.summary is string && data.summary.size() <= 1000 &&
+      data.location is string && data.location.size() <= 120 &&
+      data.category is string && data.category.size() <= 60 &&
+      data.articleUrl is string && data.articleUrl.size() >= 4 && data.articleUrl.size() <= 1000 &&
+      isValidId(data.savedBy) &&
+      data.status is string && data.status.size() <= 20 && data.status in ['published', 'archived'] &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'title', 'message', 'type', 'read', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'userId', 'title', 'message', 'type', 'read', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.userId) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+      data.message is string && data.message.size() >= 1 && data.message.size() <= 600 &&
+      data.type is string && data.type.size() <= 40 &&
+      data.type in ['nearby_opportunity', 'community_update', 'registration_confirmation', 'schedule_update'] &&
+      data.read is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Match Blocks
+
+    // Users Collection (PII Isolated to Owner and Admin)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUser(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().accountStatus == 'active' &&
+        incoming().totalHours == 0 &&
+        (incoming().role in ['volunteer', 'organizer'] || isAdmin());
+
+      allow update: if isValidUserByAdmin(incoming(), userId) && (
+        isVerifiedUser() &&
+        isValidId(userId) &&
+        incoming().uid == existing().uid &&
+        incoming().googleId == existing().googleId &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (request.auth.uid == userId &&
+           existing().accountStatus == 'active' &&
+           incoming().accountStatus == existing().accountStatus &&
+           (incoming().role == existing().role || incoming().role in ['volunteer', 'organizer']) &&
+           incoming().diff(existing()).affectedKeys().hasOnly([
+             'fullName', 'department', 'semester', 'photoURL', 'location', 'phone', 'interests',
+             'introduction', 'profileCompleted', 'role', 'totalHours', 'age', 'latitude', 'longitude',
+             'preferredActivities', 'recentlyViewedIds', 'lastLoginAt', 'updatedAt'
+           ])) ||
+          (isSignedIn() &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['totalHours', 'updatedAt']) &&
+           incoming().totalHours >= existing().totalHours) ||
+          isAdmin()
+        )
+      );
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+    }
+
+    // Volunteer Activities Collection
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId) && (
+        resource.data.status in ['approved', 'completed'] ||
+        (isSignedIn() && (resource.data.organizerId == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.status in ['approved', 'completed'] ||
+        (isSignedIn() && (resource.data.organizerId == request.auth.uid || isBootstrappedAdmin()));
+
+      allow create: if isVerifiedUser() &&
+        isValidId(activityId) &&
+        isValidActivity(incoming()) &&
+        incoming().id == activityId &&
+        incoming().organizerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isValidActivity(incoming()) && (
+        isVerifiedUser() &&
+        isValidId(activityId) &&
+        incoming().id == existing().id &&
+        incoming().organizerId == existing().organizerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().status != 'completed' && existing().status != 'rejected' && (
+            (request.auth.uid == existing().organizerId &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'title', 'description', 'category', 'location', 'eventDate',
+               'startTime', 'endTime', 'maxCapacity', 'registeredCount',
+               'imageUrl', 'status', 'updatedAt'
+             ])) ||
+            (existing().status == 'approved' &&
+             incoming().diff(existing()).affectedKeys().hasOnly(['registeredCount', 'updatedAt']) &&
+             (incoming().registeredCount == existing().registeredCount + 1 ||
+              incoming().registeredCount == existing().registeredCount - 1))
+          ))
+        )
+      );
+
+      allow delete: if isVerifiedUser() && isValidId(activityId) && (resource.data.organizerId == request.auth.uid || isAdmin());
+    }
+
+    // Volunteer Registrations Collection
+    match /registrations/{registrationId} {
+      allow get: if isSignedIn() && isValidId(registrationId) && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.organizerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.organizerId == request.auth.uid ||
+        isBootstrappedAdmin()
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(registrationId) &&
+        isValidRegistration(incoming()) &&
+        registrationId == (request.auth.uid + '_' + incoming().activityId) &&
+        incoming().id == registrationId &&
+        incoming().userId == request.auth.uid &&
+        incoming().participationStatus == 'registered' &&
+        incoming().attendanceStatus == 'pending' &&
+        incoming().hoursLogged == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/activities/$(incoming().activityId));
+
+      allow update: if isValidRegistration(incoming()) && (
+        isVerifiedUser() &&
+        isValidId(registrationId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().activityId == existing().activityId &&
+        incoming().organizerId == existing().organizerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().participationStatus != 'completed' && (
+            (request.auth.uid == existing().userId &&
+             incoming().diff(existing()).affectedKeys().hasOnly(['participationStatus', 'updatedAt']) &&
+             incoming().participationStatus in ['registered', 'cancelled']) ||
+            (request.auth.uid == existing().organizerId &&
+             incoming().diff(existing()).affectedKeys().hasOnly(['participationStatus', 'attendanceStatus', 'hoursLogged', 'updatedAt']))
+          ))
+        )
+      );
+
+      allow delete: if isVerifiedUser() && isValidId(registrationId) && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Volunteer Hours Collection
+    match /volunteer_hours/{recordId} {
+      allow get: if isSignedIn() && isValidId(recordId) && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.organizerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.organizerId == request.auth.uid ||
+        isBootstrappedAdmin()
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(recordId) &&
+        isValidHourRecord(incoming()) &&
+        incoming().id == recordId &&
+        (incoming().userId == request.auth.uid || incoming().organizerId == request.auth.uid || isAdmin()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/activities/$(incoming().activityId));
+
+      allow update: if isValidHourRecord(incoming()) && (
+        isVerifiedUser() &&
+        isValidId(recordId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().activityId == existing().activityId &&
+        incoming().organizerId == existing().organizerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().verificationStatus != 'verified' &&
+           request.auth.uid == existing().organizerId &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['hoursCompleted', 'verificationStatus', 'updatedAt']))
+        )
+      );
+
+      allow delete: if isVerifiedUser() && isValidId(recordId) && isAdmin();
+    }
+
+    // Feedback Collection
+    match /feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) && (
+        resource.data.status == 'published' ||
+        (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.status == 'published' ||
+        (isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin()));
+
+      allow create: if isVerifiedUser() &&
+        isValidId(feedbackId) &&
+        isValidFeedback(incoming()) &&
+        incoming().id == feedbackId &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'published' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/activities/$(incoming().activityId));
+
+      allow update: if isValidFeedback(incoming()) && (
+        isVerifiedUser() &&
+        isValidId(feedbackId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().activityId == existing().activityId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().status == 'published' &&
+           request.auth.uid == existing().userId &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comments', 'updatedAt']))
+        )
+      );
+
+      allow delete: if isVerifiedUser() && isValidId(feedbackId) && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Trusted Admin Registry
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isValidId(adminUid) && isValidAdminRole(incoming()) && incoming().uid == adminUid && incoming().createdAt == request.time && isAdmin();
+      allow update: if isValidAdminRole(incoming()) && isValidId(adminUid) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && isAdmin();
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    // Nearby Volunteer Events Collection
+    match /nearby_events/{eventId} {
+      allow get: if isValidId(eventId) && (
+        resource.data.verificationStatus in ['Confirmed', 'Organizer-Submitted', 'Unverified Announcement'] ||
+        (isSignedIn() && (resource.data.submittedBy == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.verificationStatus in ['Confirmed', 'Organizer-Submitted', 'Unverified Announcement'] ||
+        (isSignedIn() && (resource.data.submittedBy == request.auth.uid || isBootstrappedAdmin()));
+
+      allow create: if isVerifiedUser() &&
+        isValidId(eventId) &&
+        isValidNearbyEvent(incoming()) &&
+        incoming().id == eventId &&
+        incoming().submittedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isValidNearbyEvent(incoming()) && (
+        isVerifiedUser() &&
+        isValidId(eventId) &&
+        incoming().id == existing().id &&
+        incoming().submittedBy == existing().submittedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().verificationStatus != 'Reported' && (
+            (request.auth.uid == existing().submittedBy &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'title', 'description', 'category', 'location', 'eventDate',
+               'startTime', 'endTime', 'availablePositions', 'registeredCount',
+               'registrationDeadline', 'registrationInfo', 'contactDetails',
+               'endDate', 'officialUrl', 'imageUrl', 'eventStatus', 'lastVerifiedAt', 'eligibility',
+               'verificationStatus', 'updatedAt'
+             ])) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['registeredCount', 'updatedAt']) &&
+             (incoming().registeredCount == existing().registeredCount + 1 ||
+              incoming().registeredCount == existing().registeredCount - 1)) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['verificationStatus', 'updatedAt']) &&
+             incoming().verificationStatus == 'Reported')
+          ))
+        )
+      );
+
+      allow delete: if isVerifiedUser() && isValidId(eventId) && (resource.data.submittedBy == request.auth.uid || isAdmin());
+    }
+
+    // Volunteer Communities Collection
+    match /communities/{communityId} {
+      allow get: if isValidId(communityId) && (
+        resource.data.status == 'active' ||
+        (isSignedIn() && (resource.data.createdBy == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.status == 'active' ||
+        (isSignedIn() && (resource.data.createdBy == request.auth.uid || isBootstrappedAdmin()));
+
+      allow create: if isVerifiedUser() &&
+        isValidId(communityId) &&
+        isValidCommunity(incoming()) &&
+        incoming().id == communityId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isValidCommunity(incoming()) && (
+        isVerifiedUser() &&
+        isValidId(communityId) &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().status == 'active' && (
+            (request.auth.uid == existing().createdBy &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'name', 'description', 'announcement', 'upcomingEventSummary',
+               'memberCount', 'status', 'updatedAt'
+             ])) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt']) &&
+             (incoming().memberCount == existing().memberCount + 1 ||
+              incoming().memberCount == existing().memberCount - 1))
+          ))
+        )
+      );
+
+      allow delete: if isVerifiedUser() && isValidId(communityId) && isAdmin();
+    }
+
+    // Community Memberships Collection (Composite key {userId}_{communityId})
+    match /community_memberships/{membershipId} {
+      allow get: if isSignedIn() && isValidId(membershipId) && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.status == 'joined' ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.status == 'joined' ||
+        isBootstrappedAdmin()
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(membershipId) &&
+        isValidCommunityMembership(incoming()) &&
+        membershipId == (request.auth.uid + '_' + incoming().communityId) &&
+        incoming().id == membershipId &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'joined' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isValidCommunityMembership(incoming()) && (
+        isVerifiedUser() &&
+        isValidId(membershipId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().communityId == existing().communityId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (request.auth.uid == existing().userId &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'userDepartment', 'userSemester', 'updatedAt']))
+        )
+      );
+
+      allow delete: if isVerifiedUser() && isValidId(membershipId) && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Nearby Event Registrations Collection (Composite key {userId}_{eventId})
+    match /event_registrations/{registrationId} {
+      allow get: if isSignedIn() && isValidId(registrationId) && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        isBootstrappedAdmin()
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(registrationId) &&
+        isValidNearbyEventRegistration(incoming()) &&
+        registrationId == (request.auth.uid + '_' + incoming().eventId) &&
+        incoming().id == registrationId &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'registered' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isValidNearbyEventRegistration(incoming()) && (
+        isVerifiedUser() &&
+        isValidId(registrationId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().eventId == existing().eventId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (request.auth.uid == existing().userId &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        )
+      );
+
+      allow delete: if isVerifiedUser() && isValidId(registrationId) && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // News Announcements Collection
+    match /news_sources/{newsId} {
+      allow get: if isValidId(newsId) && (
+        resource.data.status == 'published' ||
+        (isSignedIn() && (resource.data.savedBy == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.status == 'published' ||
+        (isSignedIn() && (resource.data.savedBy == request.auth.uid || isBootstrappedAdmin()));
+
+      allow create: if isVerifiedUser() &&
+        isValidId(newsId) &&
+        isValidNewsAnnouncement(incoming()) &&
+        incoming().id == newsId &&
+        incoming().savedBy == request.auth.uid &&
+        incoming().status == 'published' &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isValidNewsAnnouncement(incoming()) && (
+        isVerifiedUser() &&
+        isValidId(newsId) &&
+        incoming().id == existing().id &&
+        incoming().savedBy == existing().savedBy &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (request.auth.uid == existing().savedBy &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['status']))
+        )
+      );
+
+      allow delete: if isVerifiedUser() && isValidId(newsId) && (resource.data.savedBy == request.auth.uid || isAdmin());
+    }
+
+    // User Notifications Collection
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        isBootstrappedAdmin()
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(notificationId) &&
+        isValidNotification(incoming()) &&
+        incoming().id == notificationId &&
+        (incoming().userId == request.auth.uid || isAdmin()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(incoming().userId));
+
+      allow update: if isValidNotification(incoming()) && (
+        isVerifiedUser() &&
+        isValidId(notificationId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (request.auth.uid == existing().userId &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']))
+        )
+      );
+
+      allow delete: if isVerifiedUser() && isValidId(notificationId) && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+  }
+}

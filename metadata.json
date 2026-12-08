@@ -1,0 +1,6 @@
+{
+  "name": "VolunteerHub",
+  "description": "Community volunteer coordination platform connecting people with meaningful local volunteering opportunities, event management, and verified impact tracking.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
